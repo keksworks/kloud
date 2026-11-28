@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 # usable as command in .ssh/authorized_keys or directly:
-#   ./ssh-deploy.sh <project> <version> [ghcr-user] [ghcr-token]
+#   ./ssh-deploy.sh <project> [version] [ghcr-user] [ghcr-token]
+# without a version it redeploys the already pulled images (no pull)
 
-usage="Usage: $0 <project> <version> [ghcr-user] [ghcr-token]"
+usage="Usage: $0 <project> [version] [ghcr-user] [ghcr-token]"
 
 # When run over ssh the forced command replaces argv, so prefer it; locally use the script arguments
 deploy_cmd="${SSH_ORIGINAL_COMMAND:-$*}"
@@ -22,13 +23,13 @@ read -r -a args <<< "$deploy_cmd"
 
 export PROJECT=${args[0]:-}
 export VERSION=${args[1]:-}
+GHCR_USER=${args[2]:-}
+GHCR_TOKEN=${args[3]:-}
 
-if [[ -z "$PROJECT" || -z "$VERSION" ]]; then
+if [[ -z "$PROJECT" ]]; then
   echo "$usage" >&2
   exit 1
 fi
-GHCR_USER=${args[2]:-}
-GHCR_TOKEN=${args[3]:-}
 
 echo Deploying: $PROJECT $VERSION
 
@@ -41,7 +42,10 @@ fi
 compose="docker compose -f compose.yml -f compose.deploy.yml --env-file .env --env-file .env.prod"
 
 cd "../$PROJECT"
-$compose pull
+
+if [[ -n "$VERSION" ]]; then
+  $compose pull
+fi
 
 mkdir -p logs
 readarray -t services < <($compose config --services)
