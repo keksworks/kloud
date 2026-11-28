@@ -19,10 +19,7 @@ services:
     networks:
       - proxy
     environment:
-      - DOZZLE_AUTH_PROVIDER=oidc
-      - DOZZLE_AUTH_OIDC_ISSUER=https://accounts.google.com
-      - DOZZLE_AUTH_OIDC_CLIENT_ID
-      - DOZZLE_AUTH_OIDC_CLIENT_SECRET
+      - DOZZLE_AUTH_PROVIDER=simple
     volumes:
       - "./dozzle_data:/data"
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
