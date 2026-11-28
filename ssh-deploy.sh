@@ -1,19 +1,32 @@
 #!/bin/bash
 set -euo pipefail
-# set as command in .ssh/authorized_keys
+# usable as command in .ssh/authorized_keys or directly:
+#   ./ssh-deploy.sh <project> <version> [ghcr-user] [ghcr-token]
 
-if [[ -z "${SSH_ORIGINAL_COMMAND:-}" ]]; then
-  echo "Interactive shell is disabled for this key." >&2
+usage="Usage: $0 <project> <version> [ghcr-user] [ghcr-token]"
+
+# When run over ssh the forced command replaces argv, so prefer it; locally use the script arguments
+deploy_cmd="${SSH_ORIGINAL_COMMAND:-$*}"
+
+if [[ -z "$deploy_cmd" ]]; then
+  echo "$usage" >&2
   exit 1
 fi
 
+cd "$(dirname "$0")"
+
 ts="$(date +%Y-%m-%d_%H:%M:%S)"
-echo $ts: $SSH_ORIGINAL_COMMAND >> ~/.ssh-deploy.log
+echo $ts: $deploy_cmd >> .ssh-deploy.log
 
-read -r -a args <<< "$SSH_ORIGINAL_COMMAND"
+read -r -a args <<< "$deploy_cmd"
 
-export PROJECT=${args[0]}
-export VERSION=${args[1]}
+export PROJECT=${args[0]:-}
+export VERSION=${args[1]:-}
+
+if [[ -z "$PROJECT" || -z "$VERSION" ]]; then
+  echo "$usage" >&2
+  exit 1
+fi
 GHCR_USER=${args[2]:-}
 GHCR_TOKEN=${args[3]:-}
 
@@ -27,7 +40,7 @@ fi
 
 compose="docker compose -f compose.yml -f compose.deploy.yml --env-file .env --env-file .env.prod"
 
-cd $PROJECT
+cd "../$PROJECT"
 $compose pull
 
 mkdir -p logs
