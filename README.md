@@ -11,6 +11,11 @@ Good for hosting multiple medum-load apps in e.g. Hetzner.
 * Run support containers
     `docker compose up -d`
 
+## Provided services
+
+* Caddy - reverse proxy with automatic TLS, attach to `proxy` network and add docker labels to your app containers to expose them to internet
+* Dozzle - web UI for viewing logs of all containers, [setup auth](https://dozzle.dev/guide/authentication)
+
 ## Enabling ssh deployment from e.g. Github Actions
 
 The idea is that actions build a Docker image, push it to ghcr.io registry, the tell the server to pull and restart the app.
