@@ -69,8 +69,6 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, the 
   * `DEPLOY_SSH_HOST` - the server user@hostname or IP
   * `DEPLOY_SSH_KEY` - the private key for the ssh keypair
 
-TODO: 
-* sample compose.yml for an app
-* sample github action deploy.yml for an app
+See sample of `dozzle` service in [compose.yml](compose.html) how to expose your app to internet via caddy and proxy network. 
 
-See compose files in [https://github.com/keksworks/storytracker](keksworks/storytracker) for examples.
+Full example in [keksworks/storytracker](https://github.com/keksworks/storytracker), check `compose.deploy.yml` and `.github/workflows/docker.yml`
