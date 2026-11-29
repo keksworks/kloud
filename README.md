@@ -3,6 +3,12 @@
 Docker Compose based infrastructure for a server/VPS for running other compose based apps.
 Good for hosting multiple medium-load apps in e.g. Hetzner.
 
+## Provided services
+
+* Caddy - reverse proxy with automatic TLS, attach to `proxy` network and add docker labels to your app containers to expose them to internet
+* Dozzle - web UI for viewing logs of all containers and alerts, [setup auth](https://dozzle.dev/guide/authentication)
+* `ssh-deploy.sh` - script for deploying apps from Github Actions via ssh
+
 ## Initial setup
 
 * Clone this repo on your server
@@ -11,10 +17,45 @@ Good for hosting multiple medium-load apps in e.g. Hetzner.
 * Run support containers
     `docker compose up -d`
 
-## Provided services
+### Container logs (journald)
 
-* Caddy - reverse proxy with automatic TLS, attach to `proxy` network and add docker labels to your app containers to expose them to internet
-* Dozzle - web UI for viewing logs of all containers, [setup auth](https://dozzle.dev/guide/authentication)
+By default Docker stores container logs in `json-file` inside the container's own directory. Recreating a container deletes that file, so logs of the previous instance are lost. 
+
+Change the default driver in `/etc/docker/daemon.json` (create the file if missing, merge with any existing keys):
+
+```json
+{
+  "log-driver": "journald",
+  "log-opts": {
+    "tag": "{{or (index .ContainerLabels \"com.docker.compose.project\") .Name}}"
+  }
+}
+```
+
+* Restart Docker and recreate containers - the driver is chosen at container creation, so already running containers keep `json-file` until recreated (in each app directory):
+    `sudo systemctl restart docker`
+    `docker compose up -d --force-recreate`
+* Make the journal survive reboots too (`Storage=auto` keeps logs only in memory when `/var/log/journal` does not exist):
+    `sudo mkdir -p /var/log/journal`
+    `sudo systemctl restart systemd-journald`
+  Optionally cap disk usage in `/etc/systemd/journald.conf` with e.g. `SystemMaxUse=2G`
+
+### Reading logs
+
+While the container exists, the usual commands still work:
+
+    docker compose logs -tf <service>
+    docker logs -f <container>
+
+From the journal (also works after the container is gone):
+
+    journalctl -t <project> -f                      # all containers of a compose project
+    journalctl CONTAINER_NAME=<container-name>      # one container, also across deploys
+
+List all available project tags or container names:
+
+    journalcrl -F CONTAINER_TAG
+    journalcrl -F CONTAINER_NAME
 
 ## Enabling ssh deployment from e.g. Github Actions
 
