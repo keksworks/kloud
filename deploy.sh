@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 # usable as command in .ssh/authorized_keys or directly:
-#   ./ssh-deploy.sh <project> [version] [ghcr-user] [ghcr-token]
+#   ./deploy.sh <project> [version] [ghcr-user] [ghcr-token]
 # without a version it redeploys the already pulled images (no pull)
 
 usage="Usage: $0 <project> [version] [ghcr-user] [ghcr-token]"
