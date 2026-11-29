@@ -17,7 +17,7 @@ fi
 cd "$(dirname "$0")"
 
 ts="$(date +%Y-%m-%d_%H:%M:%S)"
-echo $ts: $deploy_cmd >> .ssh-deploy.log
+echo $ts: $deploy_cmd >> deploy-app.log
 
 read -r -a args <<< "$deploy_cmd"
 
