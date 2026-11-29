@@ -14,7 +14,7 @@ services:
       - caddy_0=(proxy_defaults)
       - caddy_0.log.output=stdout
       - caddy_0.log.format=console
-      - caddy_0.reverse_proxy={{upstreams lowestExposedPort}}
+      - caddy_0.reverse_proxy={args[:]}
       - caddy_0.reverse_proxy.lb_try_duration=10s
       - caddy_0.reverse_proxy.lb_try_interval=500ms
     ports:
@@ -36,7 +36,7 @@ services:
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
     labels:
       - caddy=${COMPOSE_PROJECT_NAME}.${OWN_DOMAIN}
-      - caddy.import=proxy_defaults
+      - caddy.import=proxy_defaults {{upstreams lowestExposedPort}}
 
 networks:
   proxy:
