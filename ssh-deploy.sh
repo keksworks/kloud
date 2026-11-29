@@ -47,12 +47,6 @@ if [[ -n "$VERSION" ]]; then
   $compose pull
 fi
 
-mkdir -p logs
-readarray -t services < <($compose config --services)
-for svc in "${services[@]}"; do
-  $compose logs -t "$svc" 2>&1 | gzip > "logs/${svc}-${ts}.log.gz"
-done
-
 if ! $compose up -d --wait --no-build --remove-orphans; then
   echo "App failed to start, last logs:"
   $compose logs -n 50
