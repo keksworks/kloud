@@ -7,7 +7,7 @@ Good for hosting multiple medium-load apps in e.g. Hetzner.
 
 * Caddy - reverse proxy with automatic TLS, attach to `proxy` network and add docker labels to your app containers to expose them to internet
 * Dozzle - web UI for viewing logs of all containers and alerts, [setup auth](https://dozzle.dev/guide/authentication)
-* `deploy.sh` - script for deploying apps from Github Actions via ssh
+* `deploy-app.sh` - script for deploying apps from Github Actions via ssh
 
 ## Initial setup
 
@@ -64,7 +64,7 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, the 
 * On your own machine, generate a new ssh keypair for actions to use
   `ssh-keygen -t ed25519 -C github-actions-deploy`
 * Add it to `~/.ssh/authorized_keys` on the server (so that the key allows to run a single script only):
-  `restrict,command="/path/to/kloud/deploy.sh" YOUR-PUB-KEY-HERE`
+  `restrict,command="/path/to/kloud/deploy-app.sh" YOUR-PUB-KEY-HERE`
 * Then in github repo or organization add the secrets:
   * `DEPLOY_SSH_HOST` - the server user@hostname or IP
   * `DEPLOY_SSH_KEY` - the private key for the ssh keypair
