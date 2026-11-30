@@ -8,18 +8,20 @@ Good for hosting multiple medium-load apps in e.g. Hetzner.
 * Caddy - reverse proxy with automatic TLS, attach to `proxy` network and add docker labels to your app containers to expose them to internet
 * Dozzle - web UI for viewing logs of all containers and alerts, [setup auth](https://dozzle.dev/guide/authentication)
 * `deploy-app.sh` - script for deploying apps from Github Actions via ssh
+* `backup-dbs.sh` - daily PostgreSQL dumps with 7-day retention
 
-## Initial setup
+## Setup
 
-* Clone this repo on your server
-* Create "proxy" docker network (to expose services to internet)
-    `docker network create proxy`
-* Run support containers
-    `docker compose up -d`
+    git clone https://github.com/angryziber/kloud.git
+    cd kloud
+    docker network create proxy
+    docker compose up -d
+
+## Details
 
 ### Container logs (journald)
 
-By default Docker stores container logs in `json-file` inside the container's own directory. Recreating a container deletes that file, so logs of the previous instance are lost. 
+By default Docker stores container logs in `json-file` inside the container's own directory. Recreating a container deletes that file, so logs of the previous instance are lost.
 
 Change the default driver in `/etc/docker/daemon.json` (create the file if missing, merge with any existing keys):
 
@@ -54,12 +56,16 @@ From the journal (also works after the container is gone):
 
 List all available project tags or container names:
 
-    journalcrl -F CONTAINER_TAG
-    journalcrl -F CONTAINER_NAME
+    journalctl -F CONTAINER_TAG
+    journalctl -F CONTAINER_NAME
 
-## Enabling ssh deployment from e.g. Github Actions
+### Exposing an app
 
-The idea is that actions build a Docker image, push it to ghcr.io registry, the tell the server to pull and restart the app.
+Attach the app's containers to the `proxy` network and add caddy labels. See the `dozzle` service in [compose.yml](compose.yml) for a sample and [keksworks/storytracker](https://github.com/keksworks/storytracker) for a full app, check `compose.deploy.yml` and `.github/workflows/docker.yml`.
+
+### Deployment from GitHub Actions
+
+The idea is that actions build a Docker image, push it to ghcr.io registry, then tell the server to pull and restart the app.
 
 * On your own machine, generate a new ssh keypair for actions to use
   `ssh-keygen -t ed25519 -C github-actions-deploy`
@@ -69,11 +75,7 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, the 
   * `DEPLOY_SSH_HOST` - the server user@hostname or IP
   * `DEPLOY_SSH_KEY` - the private key for the ssh keypair
 
-See sample of `dozzle` service in [compose.yml](compose.html) how to expose your app to internet via caddy and proxy network. 
-
-Full example in [keksworks/storytracker](https://github.com/keksworks/storytracker), check `compose.deploy.yml` and `.github/workflows/docker.yml`
-
-## Backing up databases
+### Database backups
 
 `backup-dbs.sh` dumps the database of every PostgreSQL container into `backups/<project>/<service>.<date>.dump` and keeps the last 7 days per service. The database is `POSTGRES_DB`, or `POSTGRES_USER` when not set. Dumps use the custom format, which is already compressed; restore them with `pg_restore`.
 
