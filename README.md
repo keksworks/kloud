@@ -16,6 +16,7 @@ Good for hosting multiple medium-load apps in e.g. Hetzner.
     cd kloud
     docker network create proxy
     docker compose up -d
+    sudo ln -s "$PWD/backup-dbs.sh" /etc/cron.daily
 
 ## Details
 
@@ -83,11 +84,9 @@ Containers are discovered automatically: compose services named `postgres` and c
 
     ./backup-dbs.sh myapp-postgres myapp-db
 
-Run it daily from the server's crontab (root or a user in the `docker` group):
+Setup links the script into `/etc/cron.daily`, so cron runs it daily as root. It exits non-zero when any dump fails, so failures show up in cron's output (mail or the journal).
 
-    15 3 * * * cd /path/to/kloud && ./backup-dbs.sh >> backup.log 2>&1
-
-`backups/` and `backup.log` are gitignored. The script exits non-zero when any dump fails, so cron can alert on it.
+`backups/` is gitignored.
 
 Restore a database into an existing database of the same name (use the container's `POSTGRES_USER` for `-U`, `postgres` by default):
 

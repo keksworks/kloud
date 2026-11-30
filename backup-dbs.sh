@@ -5,7 +5,7 @@ set -euo pipefail
 # and keep the last 7 days per service.
 # Usage: ./backup-dbs.sh [container...]
 
-cd "$(dirname "$0")"
+cd "$(dirname "$(readlink -f "$0")")"
 
 backup_dir="$PWD/backups"
 keep=7
