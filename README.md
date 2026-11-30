@@ -72,3 +72,21 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, the 
 See sample of `dozzle` service in [compose.yml](compose.html) how to expose your app to internet via caddy and proxy network. 
 
 Full example in [keksworks/storytracker](https://github.com/keksworks/storytracker), check `compose.deploy.yml` and `.github/workflows/docker.yml`
+
+## Backing up databases
+
+`backup-dbs.sh` dumps the database of every PostgreSQL container into `backups/<project>/<service>.<date>.dump` and keeps the last 7 days per service. The database is `POSTGRES_DB`, or `POSTGRES_USER` when not set. Dumps use the custom format, which is already compressed; restore them with `pg_restore`.
+
+Containers are discovered automatically: compose services named `postgres` and containers running the `postgres` image. Pass container names to back up something else:
+
+    ./backup-dbs.sh myapp-postgres myapp-db
+
+Run it daily from the server's crontab (root or a user in the `docker` group):
+
+    15 3 * * * cd /path/to/kloud && ./backup-dbs.sh >> backup.log 2>&1
+
+`backups/` and `backup.log` are gitignored. The script exits non-zero when any dump fails, so cron can alert on it.
+
+Restore a database into an existing database of the same name (use the container's `POSTGRES_USER` for `-U`, `postgres` by default):
+
+    docker exec -i myapp-db pg_restore -U app -d app --clean --if-exists < backups/myapp/db.2026-11-30.dump
