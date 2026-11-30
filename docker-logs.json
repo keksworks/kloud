@@ -1,0 +1,6 @@
+{
+  "log-driver": "journald",
+  "log-opts": {
+    "tag": "{{or (index .ContainerLabels \"com.docker.compose.project\") .Name}}"
+  }
+}

@@ -14,28 +14,24 @@ Good for hosting multiple medium-load apps in e.g. Hetzner.
 
     git clone https://github.com/angryziber/kloud.git
     cd kloud
+    sudo ln -s "$PWD/docker-logs.json" /etc/docker/daemon.json && sudo systemctl restart docker
     docker network create proxy
     docker compose up -d
-    sudo ln -s "$PWD/backup-dbs.sh" /etc/cron.daily
+    sudo ln -s "$PWD/backup-dbs.sh" /etc/cron.daily/kloud-backups
 
 ## Details
+
+### Exposing apps via Caddy
+
+Attach the app's containers to the `proxy` network and add caddy labels. See the `dozzle` service in [compose.yml](compose.yml) for a sample and [keksworks/storytracker](https://github.com/keksworks/storytracker) for a full app, check `compose.deploy.yml` and `.github/workflows/docker.yml`.
 
 ### Container logs (journald)
 
 By default Docker stores container logs in `json-file` inside the container's own directory. Recreating a container deletes that file, so logs of the previous instance are lost.
 
-Change the default driver in `/etc/docker/daemon.json` (create the file if missing, merge with any existing keys):
+Setup symlinks [docker-logs.json](docker-logs.json) to `/etc/docker/daemon.json`, which switches the default driver to `journald` and tags log entries with the compose project name. If `/etc/docker/daemon.json` already exists, merge the keys from `docker-logs.json` instead of symlinking.
 
-```json
-{
-  "log-driver": "journald",
-  "log-opts": {
-    "tag": "{{or (index .ContainerLabels \"com.docker.compose.project\") .Name}}"
-  }
-}
-```
-
-* Restart Docker and recreate containers - the driver is chosen at container creation, so already running containers keep `json-file` until recreated (in each app directory):
+* Restart Docker after changing the file and recreate containers - the driver is chosen at container creation, so already running containers keep `json-file` until recreated (in each app directory):
     `sudo systemctl restart docker`
     `docker compose up -d --force-recreate`
 * Make the journal survive reboots too (`Storage=auto` keeps logs only in memory when `/var/log/journal` does not exist):
@@ -59,10 +55,6 @@ List all available project tags or container names:
 
     journalctl -F CONTAINER_TAG
     journalctl -F CONTAINER_NAME
-
-### Exposing an app
-
-Attach the app's containers to the `proxy` network and add caddy labels. See the `dozzle` service in [compose.yml](compose.yml) for a sample and [keksworks/storytracker](https://github.com/keksworks/storytracker) for a full app, check `compose.deploy.yml` and `.github/workflows/docker.yml`.
 
 ### Deployment from GitHub Actions
 
