@@ -68,6 +68,26 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, then
   * `DEPLOY_SSH_HOST` - the server user@hostname or IP
   * `DEPLOY_SSH_KEY` - the private key for the ssh keypair
 
+### Blue-green rollouts
+
+Services exposed through Caddy (their containers carry a `caddy` label) are not recreated in place. `deploy-app.sh`
+starts a second container of the service with the new image, waits until it has been running without restarts for
+`ROLL_READY_DELAY` seconds (default 10), and only then stops the previous container. Caddy gets both containers as
+upstreams and keeps retrying the one that is still starting or already shutting down.
+
+The previous container is stopped with the `stop_grace_period` from its compose service, so in-flight requests can
+finish. For apps with long requests (e.g. long AI calls) set that above the longest request:
+
+    services:
+      app:
+        stop_grace_period: 60s
+
+and make the app itself wait the same time on SIGTERM (in Klite: `SHUTDOWN_TIMEOUT_SEC=60`).
+
+Services without a `caddy` label (databases) are updated in place like before, and a project with no running
+containers yet is just started normally. Only one deploy per project runs at a time (`.deploy.lock` in the project
+directory).
+
 ### Database backups
 
 `backup-dbs.sh` dumps the database of every PostgreSQL container into `backups/<project>/<service>.<date>.dump` and keeps the last 7 days per service. The database is `POSTGRES_DB`, or `POSTGRES_USER` when not set. Dumps use the custom format, which is already compressed; restore them with `pg_restore`.
