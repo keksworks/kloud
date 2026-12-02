@@ -125,6 +125,12 @@ deploy() {
 
 if [[ -n "$VERSION" ]]; then
   $compose pull
+  # Tag the pulled version as latest too, so a later deploy or compose up without a version uses the same image
+  for image in $($compose config --images); do
+    if [[ "$image" == *":$VERSION" ]]; then
+      docker tag "$image" "${image%:$VERSION}:latest"
+    fi
+  done
 fi
 
 if ! deploy; then

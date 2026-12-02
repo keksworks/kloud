@@ -68,6 +68,10 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, then
   * `DEPLOY_SSH_HOST` - the server user@hostname or IP
   * `DEPLOY_SSH_KEY` - the private key for the ssh keypair
 
+Apps reference the version in compose.yml (see [storytracker](https://github.com/keksworks/storytracker) as an
+example): `image: ghcr.io/org/app:${VERSION:-latest}`. After pulling `:<version>`, `deploy-app.sh` also tags that
+image as `:latest` locally, so a later `docker compose up -d` or a deploy without a version uses the same build.
+
 ### Blue-green rollouts
 
 Services exposed through Caddy (their containers carry a `caddy` label) are not recreated in place. `deploy-app.sh`
