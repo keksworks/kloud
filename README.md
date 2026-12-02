@@ -72,6 +72,20 @@ Apps reference the version in compose.yml (see [storytracker](https://github.com
 example): `image: ghcr.io/org/app:${VERSION:-latest}`. After pulling `:<version>`, `deploy-app.sh` also tags that
 image as `:latest` locally, so a later `docker compose up -d` or a deploy without a version uses the same build.
 
+### Prod environment variables
+
+Prod-specific values (secrets, domain names, etc.) should be overridden in `compose.deploy.yml` in the project
+directory on the server. That copy is edited on the server directly and is applied on every deploy, so nothing has
+to be committed or passed in the deploy command:
+
+    services:
+      app:
+        environment:
+          - SMTP_HOST=smtp.example.com
+
+Optionally, a `.env.prod` file can be created in the same directory instead. `deploy-app.sh` passes it to compose
+together with `.env` when it exists; without it compose loads only `.env`, which is its default.
+
 ### Blue-green rollouts
 
 Services exposed through Caddy (their containers carry a `caddy` label) are not recreated in place. `deploy-app.sh`

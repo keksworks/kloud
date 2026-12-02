@@ -44,9 +44,11 @@ if [ ! -z "$GHCR_USER" ]; then
     trap 'docker logout "$REGISTRY"' EXIT
 fi
 
-compose="docker compose -f compose.yml -f compose.deploy.yml --env-file .env --env-file .env.prod"
-
 cd "../$PROJECT"
+compose="docker compose -f compose.yml -f compose.deploy.yml"
+if [[ -f .env.prod ]]; then
+  compose+=" --env-file .env --env-file .env.prod"
+fi
 
 # One deploy at a time: a second one would scale the same service to 2 and stop the container of the first one
 exec 9>.deploy.lock
