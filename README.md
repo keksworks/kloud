@@ -86,9 +86,10 @@ deploy command:
 Optionally, a `.env.prod` file can be created in the same directory instead. `deploy-app.sh` passes it to compose
 together with `.env` when it exists; without it compose loads only `.env`, which is its default.
 
-Before every deploy, `deploy-app.sh` copies `.env` from the deployed image (`<workdir>/.env`) into the project
-directory, so compose starts the new version with the values that were built into it. Values in `compose.deploy.yml`
-and `.env.prod` are applied on top and win over the extracted file.
+When deploying a version, `deploy-app.sh` copies the app image's `/app/.env` into the project directory. The app
+image is the only one tagged with that version (database images keep fixed tags), so compose starts the new version
+with the values that were built into it. Values in `compose.deploy.yml` and `.env.prod` are applied on top and win
+over the extracted file. A deploy without a version reuses the already tagged `latest` image, so `.env` stays valid.
 
 ### Blue-green rollouts
 
