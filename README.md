@@ -86,6 +86,10 @@ deploy command:
 Optionally, a `.env.prod` file can be created in the same directory instead. `deploy-app.sh` passes it to compose
 together with `.env` when it exists; without it compose loads only `.env`, which is its default.
 
+Before every deploy, `deploy-app.sh` copies `.env` from the deployed image (`<workdir>/.env`) into the project
+directory, so compose starts the new version with the values that were built into it. Values in `compose.deploy.yml`
+and `.env.prod` are applied on top and win over the extracted file.
+
 ### Blue-green rollouts
 
 Services exposed through Caddy (their containers carry a `caddy` label) are not recreated in place. `deploy-app.sh`

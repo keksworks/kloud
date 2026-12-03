@@ -108,6 +108,19 @@ roll() {
   done
 }
 
+# Replaces the local .env with the one shipped in the image, so compose sees the values of the version being
+# deployed. Prod-specific overrides belong in compose.deploy.yml or .env.prod, they still take precedence.
+extract_env() {
+  local image id status
+  for image in $($compose config --images); do
+    id=$(docker create "$image" 2>/dev/null) || continue
+    docker cp "$id:$(docker image inspect -f '{{.Config.WorkingDir}}' "$image")/.env" .env 2>/dev/null
+    status=$?
+    docker rm "$id" >/dev/null
+    [[ $status == 0 ]] && return
+  done
+}
+
 deploy() {
   local services others service
   services=$(rolling_services)
@@ -134,6 +147,9 @@ if [[ -n "$VERSION" ]]; then
     fi
   done
 fi
+
+# Pick up the .env of the pulled version before compose reads it
+extract_env
 
 if ! deploy; then
   echo "App failed to start, last logs:"
