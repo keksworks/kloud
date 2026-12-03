@@ -12,6 +12,7 @@ services:
       - caddy.servers.trusted_proxies_strict=
       # App defaults: access logs + reverse proxy with retries
       - caddy_0=(proxy_defaults)
+      - caddy_0.header=-Via
       - caddy_0.log.output=stdout
       - caddy_0.log.format=console
       - caddy_0.reverse_proxy={args[:]}
