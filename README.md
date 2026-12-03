@@ -29,7 +29,7 @@ Attach the app's containers to the `proxy` network and add caddy labels. See the
 
 By default Docker stores container logs in `json-file` inside the container's own directory. Recreating a container deletes that file, so logs of the previous instance are lost.
 
-Setup symlinks [docker-logs.json](docker-logs.json) to `/etc/docker/daemon.json`, which switches the default driver to `journald` and tags log entries with the compose project name. If `/etc/docker/daemon.json` already exists, merge the keys from `docker-logs.json` instead of symlinking.
+The [docker-logs.json](docker-logs.json) symlink from Setup switches the default driver to `journald` and tags log entries with the compose project name. If `/etc/docker/daemon.json` already exists, merge the keys from `docker-logs.json` instead of symlinking.
 
 * Restart Docker after changing the file and recreate containers - the driver is chosen at container creation, so already running containers keep `json-file` until recreated (in each app directory):
     `sudo systemctl restart docker`
@@ -68,15 +68,15 @@ The idea is that actions build a Docker image, push it to ghcr.io registry, then
   * `DEPLOY_SSH_HOST` - the server user@hostname or IP
   * `DEPLOY_SSH_KEY` - the private key for the ssh keypair
 
-Apps reference the version in compose.yml (see [storytracker](https://github.com/keksworks/storytracker) as an
-example): `image: ghcr.io/org/app:${VERSION:-latest}`. After pulling `:<version>`, `deploy-app.sh` also tags that
-image as `:latest` locally, so a later `docker compose up -d` or a deploy without a version uses the same build.
+Apps reference the version in compose.yml, e.g. `image: ghcr.io/org/app:${VERSION:-latest}`. `deploy-app.sh` pulls
+that version and also tags it `:latest` locally, so a later `docker compose up -d` or a deploy without a version uses
+the same build.
 
 ### Prod environment variables
 
 Prod-specific values (secrets, domain names, etc.) should be overridden in `compose.deploy.yml` in the project
-directory on the server. That copy is edited on the server directly and is applied on every deploy, so nothing has
-to be committed or passed in the deploy command:
+directory on the server. That copy is applied on every deploy, so nothing has to be committed or passed in the
+deploy command:
 
     services:
       app:
@@ -102,19 +102,18 @@ finish. For apps with long requests (e.g. long AI calls) set that above the long
 
 and make the app itself wait the same time on SIGTERM (in Klite: `SHUTDOWN_TIMEOUT_SEC=60`).
 
-Services without a `caddy` label (databases) are updated in place like before, and a project with no running
-containers yet is just started normally. Only one deploy per project runs at a time (`.deploy.lock` in the project
-directory).
+Services without a `caddy` label (databases) are updated in place, and a project with no running containers yet is
+just started normally. Only one deploy per project runs at a time (`.deploy.lock` in the project directory).
 
 ### Database backups
 
-`backup-dbs.sh` dumps the database of every PostgreSQL container into `backups/<project>/<service>.<date>.dump` and keeps the last 7 days per service. The database is `POSTGRES_DB`, or `POSTGRES_USER` when not set. Dumps use the custom format, which is already compressed; restore them with `pg_restore`.
+`backup-dbs.sh` dumps the database of every PostgreSQL container into `backups/<project>/<service>.<date>.dump` and keeps the last 7 days per service. The database is `POSTGRES_DB`, or `POSTGRES_USER` when not set. Dumps use the custom format, which is already compressed.
 
 Containers are discovered automatically: compose services named `postgres` and containers running the `postgres` image. Pass container names to back up something else:
 
     ./backup-dbs.sh myapp-postgres myapp-db
 
-Setup links the script into `/etc/cron.daily`, so cron runs it daily as root. It exits non-zero when any dump fails, so failures show up in cron's output (mail or the journal).
+It runs daily as root from `/etc/cron.daily` (see Setup), and exits non-zero when any dump fails, so failures show up in cron's output (mail or the journal).
 
 `backups/` is gitignored.
 
